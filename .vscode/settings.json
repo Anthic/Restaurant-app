@@ -1,0 +1,13 @@
+{
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "files.eol": "\n",
+  "typescript.preferences.autoImportFileExcludePatterns": [
+    "**/drizzle-orm/gel-core/**",
+    "**/drizzle-orm/mysql-core/**",
+    "**/drizzle-orm/sqlite-core/**",
+    "**/drizzle-orm/singlestore-core/**"
+  ]
+}

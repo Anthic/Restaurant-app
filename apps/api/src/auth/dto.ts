@@ -1,0 +1,26 @@
+import { BadRequestException } from '@nestjs/common';
+import { z } from 'zod';
+
+const code = z.string().trim().min(6).max(20); // 6-digit TOTP or a recovery code
+
+export const loginDto = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+  password: z.string().min(1).max(256), // max stops giant "passwords" eating CPU in argon2
+});
+export const mfaDto = z.object({ mfaToken: z.string().min(1).max(2000), code });
+export const enableDto = z.object({ code: z.string().regex(/^\d{6}$/) });
+export const disableDto = z.object({ password: z.string().min(1).max(256), code });
+
+/** Validate at the boundary. Unknown fields (role, tenantId...) are dropped, never trusted. */
+export function parse<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
+  const r = schema.safeParse(body);
+  if (!r.success) {
+    throw new BadRequestException({
+      code: 'VALIDATION_FAILED',
+      message: 'Some fields are not valid',
+      // field name + rule only. Zod never includes the submitted value.
+      details: r.error.issues.map((i) => ({ field: i.path.join('.'), issue: i.message })),
+    });
+  }
+  return r.data;
+}

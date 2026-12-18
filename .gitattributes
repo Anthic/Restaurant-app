@@ -1,0 +1,5 @@
+# Store and check out text files with LF everywhere (Windows, macOS, Linux, CI) so diffs and Prettier agree.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.glb binary

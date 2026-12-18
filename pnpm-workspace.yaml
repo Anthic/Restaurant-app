@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+ignoredBuiltDependencies:
+  - argon2
+
+onlyBuiltDependencies:
+  - esbuild
+  - '@nestjs/core'
+  - '@swc/core'

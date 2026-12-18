@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ros_admin
+          POSTGRES_PASSWORD: ros_admin_password
+          POSTGRES_DB: ros
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ros_admin -d ros"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://ros_app:ros_app_password@localhost:5432/ros
+      DATABASE_MIGRATE_URL: postgres://ros_admin:ros_admin_password@localhost:5432/ros
+      BASE_DOMAIN: localhost
+      # Throwaway values that only exist inside CI. Real secrets never go in this file.
+      JWT_ACCESS_SECRET: ci-only-jwt-secret-not-used-anywhere-else-0123456789
+      AUTH_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm's version comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Formatting
+        run: pnpm format:check
+
+      # The app role is created by docker/postgres/init/01-roles.sql locally. Do the same here.
+      - name: Create database roles
+        run: psql "$DATABASE_MIGRATE_URL" -v ON_ERROR_STOP=1 -f docker/postgres/init/01-roles.sql
+
+      - name: Migrate and seed
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Tests (unit, integration, cross-tenant isolation)
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build

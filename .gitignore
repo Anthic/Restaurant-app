@@ -1,0 +1,16 @@
+node_modules
+dist
+.turbo
+coverage
+.env
+*.log
+.DS_Store
+# local secrets and scratch files that must never be committed
+.env.*
+!.env.example
+*.tsbuildinfo
+jar.txt
+*.cookies
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
