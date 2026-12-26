@@ -9,6 +9,7 @@ import { TotpService } from './totp.service';
 
 @Module({
   controllers: [AuthController],
+  exports: [PasswordService],
   providers: [
     AuthService,
     PasswordService,

@@ -31,7 +31,7 @@ config({ path: resolve(__dirname, '../../../.env') });
 process.env.RATE_LIMIT_MAX = '100000'; // many requests from one IP in a few seconds
 process.env.JWT_ACCESS_SECRET ??= randomBytes(32).toString('base64');
 process.env.AUTH_ENCRYPTION_KEY ??= randomBytes(32).toString('base64');
-
+process.env.REDIS_URL = '';
 const PASSWORD = 'Correct-Horse-9';
 const DAY = 86_400_000;
 const run = randomBytes(3).toString('hex');
@@ -336,5 +336,130 @@ describe('database-level isolation of auth data', () => {
     expect(asB.every((r) => r.tenantId === tenantB)).toBe(true); // B may see its own tokens, never A's
     expect(asB.some((r) => r.tenantId === tenantA)).toBe(false);
     expect(await appDb.db.select().from(refreshTokens)).toHaveLength(0); // no tenant set: fails closed
+  });
+});
+describe('login throttling (per client address)', () => {
+  const apps: NestFastifyApplication[] = [];
+
+  /** A second, separate app with its own settings (ConfigModule reads process.env when the app is created). */
+  async function appWith(env: Record<string, string>) {
+    const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+    Object.assign(process.env, env);
+    try {
+      const { createApp } = (await import(
+        resolve(__dirname, '../dist/app.setup')
+      )) as typeof import('../src/app.setup');
+      const a = await createApp(loadEnv());
+      await a.init();
+      await a.getHttpAdapter().getInstance().ready();
+      apps.push(a);
+      return a;
+    } finally {
+      for (const [k, v] of Object.entries(saved))
+        v === undefined ? delete process.env[k] : (process.env[k] = v);
+    }
+  }
+
+  const loginFrom = (
+    a: NestFastifyApplication,
+    ip: string,
+    email: string,
+    password = PASSWORD,
+    headers: Record<string, string> = {},
+  ) =>
+    a.inject({
+      method: 'POST',
+      url: '/auth/login',
+      remoteAddress: ip,
+      headers: { 'x-tenant-slug': slugA, ...headers },
+      payload: { email, password },
+    });
+
+  afterAll(async () => {
+    for (const a of apps) await a.close();
+  });
+
+  it('blocks an address after too many failures, even for the right password, with Retry-After', async () => {
+    const a = await appWith({ LOGIN_FAIL_MAX: '3' });
+    const u = await mkStaff(tenantA, 'thr1', 'MANAGER');
+    for (let i = 0; i < 3; i++)
+      expect((await loginFrom(a, '198.51.100.1', u.email, 'wrong-wrong-1')).statusCode).toBe(401);
+
+    const blocked = await loginFrom(a, '198.51.100.1', u.email);
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.json().error).toMatchObject({ code: 'AUTH_TOO_MANY_ATTEMPTS' });
+    expect(blocked.json().error.requestId).toBeTypeOf('string');
+    const wait = Number(blocked.headers['retry-after']);
+    expect(wait).toBeGreaterThan(0);
+    expect(wait).toBeLessThanOrEqual(900);
+  });
+
+  it('is per address: someone else (same restaurant, other device) can still sign in', async () => {
+    const a = await appWith({ LOGIN_FAIL_MAX: '3' });
+    const u = await mkStaff(tenantA, 'thr2', 'MANAGER');
+    for (let i = 0; i < 3; i++)
+      await loginFrom(a, '198.51.100.2', `nobody${i}-${run}@it.test`, 'wrong-wrong-1');
+    expect((await loginFrom(a, '198.51.100.2', u.email)).statusCode).toBe(429);
+    expect((await loginFrom(a, '198.51.100.3', u.email)).statusCode).toBe(200);
+  });
+
+  it('counts unknown emails too (this is the "try every account" attack)', async () => {
+    const a = await appWith({ LOGIN_FAIL_MAX: '3' });
+    for (let i = 0; i < 3; i++)
+      await loginFrom(a, '198.51.100.4', `ghost${i}-${run}@it.test`, 'wrong-wrong-1');
+    expect((await loginFrom(a, '198.51.100.4', `ghost9-${run}@it.test`)).statusCode).toBe(429);
+  });
+
+  it('a successful sign-in does not reset the count', async () => {
+    const a = await appWith({ LOGIN_FAIL_MAX: '3' });
+    const u = await mkStaff(tenantA, 'thr3', 'MANAGER');
+    await loginFrom(a, '198.51.100.5', u.email, 'wrong-wrong-1');
+    await loginFrom(a, '198.51.100.5', u.email, 'wrong-wrong-1');
+    expect((await loginFrom(a, '198.51.100.5', u.email)).statusCode).toBe(200); // 2 failures so far: allowed
+    await loginFrom(a, '198.51.100.5', u.email, 'wrong-wrong-1'); // 3rd failure
+    expect((await loginFrom(a, '198.51.100.5', u.email)).statusCode).toBe(429); // the success did not wipe the 2 earlier ones
+  });
+
+  it('wrong 2FA codes count against the same limit', async () => {
+    const a = await appWith({ LOGIN_FAIL_MAX: '3' });
+    const mfa = (ip: string) =>
+      a.inject({
+        method: 'POST',
+        url: '/auth/login/2fa',
+        remoteAddress: ip,
+        headers: { 'x-tenant-slug': slugA },
+        payload: { mfaToken: 'garbage', code: '123456' },
+      });
+    for (let i = 0; i < 3; i++) expect((await mfa('198.51.100.6')).statusCode).toBe(401);
+    expect((await mfa('198.51.100.6')).statusCode).toBe(429);
+  });
+
+  it('a made-up X-Forwarded-For does not give an attacker a fresh address', async () => {
+    const a = await appWith({ LOGIN_FAIL_MAX: '3' }); // TRUST_PROXY_HOPS defaults to 0: nobody is trusted
+    const u = await mkStaff(tenantA, 'thr4', 'MANAGER');
+    for (let i = 0; i < 3; i++)
+      await loginFrom(a, '198.51.100.7', u.email, 'wrong-wrong-1', { 'x-forwarded-for': `10.0.0.${i}` });
+    const spoofed = await loginFrom(a, '198.51.100.7', u.email, PASSWORD, {
+      'x-forwarded-for': '203.0.113.200',
+    });
+    expect(spoofed.statusCode).toBe(429);
+  });
+
+  it('behind one trusted proxy, the address the proxy appended is used; anything the client wrote is ignored', async () => {
+    const a = await appWith({ LOGIN_FAIL_MAX: '3', TRUST_PROXY_HOPS: '1' });
+    const u = await mkStaff(tenantA, 'thr5', 'MANAGER');
+    const proxy = '10.0.0.1';
+    // The client invents the first entry; the load balancer appends the real address (9.9.9.9) at the end.
+    for (let i = 0; i < 3; i++)
+      await loginFrom(a, proxy, u.email, 'wrong-wrong-1', { 'x-forwarded-for': `1.1.1.${i}, 9.9.9.9` });
+
+    const sameClient = await loginFrom(a, proxy, u.email, PASSWORD, {
+      'x-forwarded-for': '2.2.2.2, 9.9.9.9',
+    });
+    expect(sameClient.statusCode).toBe(429); // same real address, however the client dresses it up
+    const otherClient = await loginFrom(a, proxy, u.email, PASSWORD, {
+      'x-forwarded-for': '2.2.2.2, 8.8.8.8',
+    });
+    expect(otherClient.statusCode).toBe(200); // a different real address is unaffected
   });
 });

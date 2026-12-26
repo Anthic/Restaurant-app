@@ -19,7 +19,9 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter({
-      trustProxy: true, // TODO deploy: set to the real proxy hop count, else X-Forwarded-For can be forged
+      // `true` would believe ANY X-Forwarded-For header, so an attacker could pick a new "IP" per request and
+      // dodge every rate limit. We trust exactly as many proxy hops as are really in front of us.
+      trustProxy: (_addr: string, hop: number) => hop < env.TRUST_PROXY_HOPS, // hop 0 = the socket itself
       bodyLimit: 256 * 1024,
       connectionTimeout: 30_000, // slow or hung sockets are cut
       requestTimeout: 30_000,
@@ -55,7 +57,9 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
 
   fastify.addHook('onSend', async (req, reply) => {
     reply.header('x-request-id', req.id);
-    if (req.url.startsWith('/auth')) reply.header('Cache-Control', 'no-store'); // tokens are never cached
+    // Closed by default: tokens, staff lists and one-time passwords must never sit in a browser or proxy cache.
+    // Only the public menu may be cached.
+    if (!req.url.startsWith('/menu')) reply.header('Cache-Control', 'no-store');
   });
 
   // One metric per finished request. Unmatched URLs (scanners, typos) share a single "unmatched" label.

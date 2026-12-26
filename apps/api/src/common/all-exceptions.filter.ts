@@ -121,7 +121,8 @@ export function normalise(err: unknown): ApiError {
       code: typeof o.code === 'string' ? o.code : codeFor(status),
       message: authored && typeof o.message === 'string' ? o.message : messageFor(status),
       details: authored ? o.details : undefined,
-      retryAfter: status === 503 ? 5 : undefined,
+      retryAfter:
+        status === 503 ? 5 : status === 429 && typeof o.retryAfter === 'number' ? o.retryAfter : undefined,
     };
   }
 

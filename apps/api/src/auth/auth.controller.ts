@@ -3,10 +3,11 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { Tenant, type TenantContext } from '../tenancy/tenancy';
-import { AllowAnonymous, AllowSetupToken, CurrentUser, type AuthUser } from './auth.decorators';
+import { AllowAnonymous, AllowSetupToken, CurrentUser, Roles, type AuthUser } from './auth.decorators';
 import { AuthService, type Session } from './auth.service';
-import { disableDto, enableDto, loginDto, mfaDto, parse } from './dto';
+import { changePasswordDto, disableDto, enableDto, loginDto, mfaDto, parse } from './dto';
 import { REFRESH_TTL_DAYS } from './token.service';
+import { LoginThrottleService } from '../throttle/login-throttle.service';
 
 const COOKIE = 'ros_rt';
 
@@ -14,6 +15,7 @@ const COOKIE = 'ros_rt';
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly throttle: LoginThrottleService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -22,11 +24,12 @@ export class AuthController {
   @HttpCode(200)
   async login(
     @Tenant() t: TenantContext,
+    @Req() req: FastifyRequest,
     @Body() body: unknown,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     const dto = parse(loginDto, body);
-    const r = await this.auth.login(t, dto.email, dto.password);
+    const r = await this.throttle.run(req.ip, () => this.auth.login(t, dto.email, dto.password));
     return r.status === 'OK' ? this.finish(reply, r) : r;
   }
 
@@ -35,11 +38,14 @@ export class AuthController {
   @HttpCode(200)
   async login2fa(
     @Tenant() t: TenantContext,
+    @Req() req: FastifyRequest,
     @Body() body: unknown,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     const dto = parse(mfaDto, body);
-    return this.finish(reply, await this.auth.loginWith2fa(t, dto.mfaToken, dto.code));
+    // Same counter as the password step: guessing 6-digit codes is a failed login too.
+    const s = await this.throttle.run(req.ip, () => this.auth.loginWith2fa(t, dto.mfaToken, dto.code));
+    return this.finish(reply, s);
   }
 
   @AllowAnonymous()
@@ -89,6 +95,29 @@ export class AuthController {
   async disable(@Tenant() t: TenantContext, @CurrentUser() user: AuthUser, @Body() body: unknown) {
     const dto = parse(disableDto, body);
     await this.auth.disable2fa(t, user.id, dto.password, dto.code);
+  }
+
+  /** Owner only. Staff have no way to change a password: the owner does it for them (POST /staff/:id/password). */
+  @Roles('OWNER')
+  @Post('password')
+  @HttpCode(204)
+  async changePassword(
+    @Tenant() t: TenantContext,
+    @CurrentUser() user: AuthUser,
+    @Req() req: FastifyRequest,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const dto = parse(changePasswordDto, body);
+    await this.auth.changePassword(
+      t,
+      user.id,
+      { ip: req.ip, requestId: req.id },
+      dto.currentPassword,
+      dto.newPassword,
+      dto.code,
+    );
+    reply.clearCookie(COOKIE, { path: '/auth' }); // every session was revoked, this one included
   }
 
   /** The refresh token goes ONLY into the httpOnly cookie, never into the JSON body. */

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { recoveryCodes, refreshTokens, staff, type Tx } from '@ros/db';
+import { AuditService, type RequestInfo } from '../audit/audit.service';
 import { DbService } from '../db/db.service';
 import type { TenantContext } from '../tenancy/tenancy';
 import { AuthErrors } from './auth.errors';
@@ -40,6 +41,7 @@ export class AuthService {
     private readonly passwords: PasswordService,
     private readonly tokens: TokenService,
     private readonly totp: TotpService,
+    private readonly audit: AuditService,
   ) {}
 
   // ---------- login ----------
@@ -214,6 +216,51 @@ export class AuthService {
         .update(refreshTokens)
         .set({ revokedAt: new Date() })
         .where(and(eq(refreshTokens.staffId, staffId), isNull(refreshTokens.revokedAt)));
+      return true;
+    });
+    if (!ok) throw AuthErrors.invalidCredentials();
+  }
+
+  // ---------- password (owner only, see the controller) ----------
+
+  /**
+   * The owner changes their OWN password. Staff cannot: the owner sets and resets theirs
+   * (StaffService.resetPassword). Needs the current password, plus a 2FA code when 2FA is on, so a stolen
+   * access token alone cannot take the account over.
+   */
+  async changePassword(
+    t: TenantContext,
+    staffId: string,
+    req: RequestInfo,
+    current: string,
+    next: string,
+    code: string | undefined,
+  ) {
+    const newHash = await this.passwords.hash(next);
+    // Like disable2fa: RETURN from the transaction and throw after, or the failure count would roll back.
+    const ok = await this.db.forTenant(t.tenantId, async (tx) => {
+      const [u] = await tx.select().from(staff).where(eq(staff.id, staffId)).for('update').limit(1);
+      if (!u || !u.isActive || this.isLocked(u)) return false;
+
+      let good = await this.passwords.verify(u.passwordHash, current);
+      if (good && u.totpEnabled) good = !!code && (await this.checkSecondFactor(tx, u, code));
+      if (!good) {
+        await this.recordFailure(tx, u.id);
+        return false;
+      }
+      await tx
+        .update(staff)
+        .set({ passwordHash: newHash, failedLoginCount: 0, lockedUntil: null })
+        .where(eq(staff.id, staffId));
+      await tx
+        .update(refreshTokens)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(refreshTokens.staffId, staffId), isNull(refreshTokens.revokedAt)));
+      await this.audit.record(tx, t.tenantId, staffId, req, {
+        action: 'auth.password_changed',
+        targetType: 'staff',
+        targetId: staffId,
+      });
       return true;
     });
     if (!ok) throw AuthErrors.invalidCredentials();

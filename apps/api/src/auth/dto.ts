@@ -9,6 +9,18 @@ export const loginDto = z.object({
 });
 export const mfaDto = z.object({ mfaToken: z.string().min(1).max(2000), code });
 export const enableDto = z.object({ code: z.string().regex(/^\d{6}$/) });
+/** Passwords someone CHOOSES (not the login check): long enough to resist guessing, capped so argon2 cannot be fed megabytes. */
+export const newPasswordRule = z.string().min(10).max(256);
+export const changePasswordDto = z
+  .object({
+    currentPassword: z.string().min(1).max(256),
+    newPassword: newPasswordRule,
+    code: code.optional(),
+  })
+  .refine((d) => d.newPassword !== d.currentPassword, {
+    path: ['newPassword'],
+    message: 'Must be different from the current password',
+  });
 export const disableDto = z.object({ password: z.string().min(1).max(256), code });
 
 /** Validate at the boundary. Unknown fields (role, tenantId...) are dropped, never trusted. */

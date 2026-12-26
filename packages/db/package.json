@@ -12,7 +12,7 @@
     "migrate": "tsx src/migrate.ts",
     "seed": "tsx src/seed.ts",
     "studio": "drizzle-kit studio",
-    "test": "nest build && vitest run"
+    "test": "vitest run"
   },
   "dependencies": {
     "@opentelemetry/api": "^1.10.0",

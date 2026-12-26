@@ -31,9 +31,17 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       NODE_ENV: test
+      TEST_REDIS_URL: redis://localhost:6379
       DATABASE_URL: postgres://ros_app:ros_app_password@localhost:5432/ros
       DATABASE_MIGRATE_URL: postgres://ros_admin:ros_admin_password@localhost:5432/ros
       BASE_DOMAIN: localhost
