@@ -4,10 +4,11 @@ import type { Env } from '../config/env';
 import { ipKey } from './ip-key';
 import { THROTTLE_STORE, type ThrottleStore } from './throttle.store';
 
+/** Wrong password/PIN and wrong setup code are guesses. NOT DEVICE_INVALID: a revoked tablet retrying must not lock the restaurant out. */
+const GUESS_CODES = new Set(['AUTH_INVALID_CREDENTIALS', 'DEVICE_ENROLL_INVALID']);
 const isBadCredentials = (e: unknown) =>
   e instanceof UnauthorizedException &&
-  (e.getResponse() as { code?: string } | undefined)?.code === 'AUTH_INVALID_CREDENTIALS';
-
+  GUESS_CODES.has((e.getResponse() as { code?: string } | undefined)?.code ?? '');
 /**
  * Limits FAILED logins per client address.
  *

@@ -1,12 +1,13 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ENV } from '../config/config.module';
+import { deviceCreds } from '../devices/devices.dto';
+import { DevicesService } from '../devices/devices.service';
 import type { Env } from '../config/env';
 import { Tenant, type TenantContext } from '../tenancy/tenancy';
 import { AllowAnonymous, AllowSetupToken, CurrentUser, Roles, type AuthUser } from './auth.decorators';
 import { AuthService, type Session } from './auth.service';
-import { changePasswordDto, disableDto, enableDto, loginDto, mfaDto, parse } from './dto';
-import { REFRESH_TTL_DAYS } from './token.service';
+import { changePasswordDto, disableDto, enableDto, loginDto, mfaDto, parse, pinLoginDto } from './dto';
 import { LoginThrottleService } from '../throttle/login-throttle.service';
 
 const COOKIE = 'ros_rt';
@@ -16,6 +17,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly throttle: LoginThrottleService,
+    private readonly devices: DevicesService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -45,6 +47,23 @@ export class AuthController {
     const dto = parse(mfaDto, body);
     // Same counter as the password step: guessing 6-digit codes is a failed login too.
     const s = await this.throttle.run(req.ip, () => this.auth.loginWith2fa(t, dto.mfaToken, dto.code));
+    return this.finish(reply, s);
+  }
+
+  /** Floor staff: tap name + PIN on a registered tablet. The device is checked FIRST. */
+  @AllowAnonymous()
+  @Post('pin/login')
+  @HttpCode(200)
+  async pinLogin(
+    @Tenant() t: TenantContext,
+    @Req() req: FastifyRequest,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const dto = parse(pinLoginDto, body);
+    const device = await this.devices.authenticate(t, deviceCreds(req));
+    const s = await this.throttle.run(req.ip, () => this.auth.pinLogin(t, device.id, dto.staffId, dto.pin));
+    await this.devices.touch(t, device.id);
     return this.finish(reply, s);
   }
 
@@ -127,7 +146,7 @@ export class AuthController {
       secure: this.env.NODE_ENV === 'production',
       sameSite: 'strict', // not sent on cross-site requests (CSRF)
       path: '/auth', // the browser sends it only to /auth/*
-      maxAge: REFRESH_TTL_DAYS * 86_400,
+      maxAge: s.refreshTtlSec,
     });
     return { status: s.status, accessToken: s.accessToken, user: s.user };
   }

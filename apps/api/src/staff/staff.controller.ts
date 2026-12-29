@@ -4,7 +4,7 @@ import { CurrentUser, Roles, type AuthUser } from '../auth/auth.decorators';
 import { parse } from '../auth/dto';
 import type { RequestInfo } from '../audit/audit.service';
 import { Tenant, type TenantContext } from '../tenancy/tenancy';
-import { createStaffDto, resetPasswordDto, staffId, updateStaffDto } from './staff.dto';
+import { createStaffDto, resetPasswordDto, setPinDto, staffId, updateStaffDto } from './staff.dto';
 import { StaffService } from './staff.service';
 
 const info = (req: FastifyRequest): RequestInfo => ({ ip: req.ip, requestId: req.id });
@@ -39,6 +39,18 @@ export class StaffController {
     @Body() body: unknown,
   ) {
     return this.staff.update(t, me.id, info(req), parse(staffId, id), parse(updateStaffDto, body));
+  }
+
+  @Post(':id/pin')
+  @HttpCode(200)
+  setPin(
+    @Tenant() t: TenantContext,
+    @CurrentUser() me: AuthUser,
+    @Req() req: FastifyRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.staff.setPin(t, me.id, info(req), parse(staffId, id), parse(setPinDto, body));
   }
 
   @Post(':id/password')

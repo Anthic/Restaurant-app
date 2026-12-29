@@ -10,6 +10,8 @@ export const ACCESS_TTL_S = 15 * 60;
 export const MFA_TTL_S = 5 * 60;
 export const SETUP_TTL_S = 10 * 60;
 export const REFRESH_TTL_DAYS = 14;
+export const PIN_SESSION_HOURS = 12;
+
 const ISSUER = 'restaurant-os';
 
 export interface Claims {

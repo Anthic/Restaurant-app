@@ -9,7 +9,8 @@ import { AuthErrors } from './auth.errors';
 import { sha256 } from './crypto.util';
 import { mfaPolicy, roleCanUse2fa } from './mfa.policy';
 import { PasswordService } from './password.service';
-import { REFRESH_TTL_DAYS, TokenService } from './token.service';
+import { roleUsesPin } from './pin.policy';
+import { PIN_SESSION_HOURS, REFRESH_TTL_DAYS, TokenService } from './token.service';
 import { normaliseCode, TotpService } from './totp.service';
 
 type StaffRow = typeof staff.$inferSelect;
@@ -20,6 +21,7 @@ export interface Session {
   status: 'OK';
   accessToken: string;
   refreshToken: string;
+  refreshTtlSec: number;
   user: { id: string; name: string; role: string; mfaSetupRequired: boolean; mfaDeadline: string | null };
 }
 export interface MfaRequired {
@@ -57,9 +59,12 @@ export class AuthService {
       const [u] = await tx.select().from(staff).where(eq(staff.email, email)).limit(1);
       const passwordOk = await this.passwords.verify(u?.passwordHash, password); // always runs
 
-      if (!u || !u.isActive || this.isLocked(u) || !passwordOk) {
+      // Once floor staff have a PIN, the password stops working: otherwise it would skip the registered device.
+      const pinOnly = !!u && roleUsesPin(u.role) && !!u.pinHash;
+      if (!u || !u.isActive || this.isLocked(u) || !passwordOk || pinOnly) {
         this.log.warn(`login_failed tenant=${t.slug} staff=${u?.id ?? 'unknown'}`);
-        if (u && u.isActive && !this.isLocked(u) && !passwordOk) await this.recordFailure(tx, u.id);
+        if (u && u.isActive && !this.isLocked(u) && !pinOnly && !passwordOk)
+          await this.recordFailure(tx, u.id);
         return null;
       }
       // With 2FA on we must NOT reset the counter yet, or an attacker who knows the
@@ -76,6 +81,24 @@ export class AuthService {
       return { status: 'MFA_SETUP_REQUIRED', setupToken: await this.tokens.signSetup(this.claims(r)) };
     }
     return this.issueSession(r);
+  }
+
+  /** Floor staff: PIN on a registered device (the controller already proved the device). */
+  async pinLogin(t: TenantContext, deviceId: string, staffId: string, pin: string): Promise<Session> {
+    const u = await this.db.forTenant(t.tenantId, async (tx) => {
+      const [row] = await tx.select().from(staff).where(eq(staff.id, staffId)).limit(1);
+      const pinOk = await this.passwords.verify(row?.pinHash, pin); // always runs: timing leaks nothing
+      const eligible = !!row && row.isActive && roleUsesPin(row.role) && !!row.pinHash && !this.isLocked(row);
+      if (!eligible || !pinOk) {
+        this.log.warn(`pin_failed tenant=${t.slug} staff=${row?.id ?? 'unknown'}`);
+        if (eligible) await this.recordFailure(tx, row!.id);
+        return null;
+      }
+      await this.clearFailures(tx, row!.id);
+      return row!;
+    });
+    if (!u) throw AuthErrors.invalidCredentials();
+    return this.issueSession(u, deviceId);
   }
 
   async loginWith2fa(t: TenantContext, mfaToken: string, code: string): Promise<Session> {
@@ -132,12 +155,12 @@ export class AuthService {
       if (!u || !u.isActive) return null;
 
       const next = this.tokens.newRefresh();
-      await this.storeRefresh(tx, u, row.familyId, next.hash);
-      return { u, refreshToken: next.token };
+      await this.storeRefresh(tx, u, row.familyId, next.hash, row.deviceId);
+      return { u, refreshToken: next.token, deviceSession: row.deviceId !== null };
     });
 
     if (!out) throw AuthErrors.refreshInvalid();
-    return this.sessionFor(out.u, out.refreshToken);
+    return this.sessionFor(out.u, out.refreshToken, out.deviceSession);
   }
 
   async logout(t: TenantContext, presented: string | undefined): Promise<void> {
@@ -326,28 +349,41 @@ export class AuthService {
     return { staffId: u.id, tenantId: u.tenantId, role: u.role };
   }
 
-  private async storeRefresh(tx: Tx, u: StaffRow, familyId: string, tokenHash: string) {
+  private async storeRefresh(
+    tx: Tx,
+    u: StaffRow,
+    familyId: string,
+    tokenHash: string,
+    deviceId: string | null = null,
+  ) {
     await tx.insert(refreshTokens).values({
       tenantId: u.tenantId,
       staffId: u.id,
       familyId,
+      deviceId,
       tokenHash,
-      expiresAt: new Date(Date.now() + REFRESH_TTL_DAYS * 86_400_000),
+      expiresAt: new Date(Date.now() + this.refreshTtlSec(deviceId !== null) * 1000),
     });
   }
 
-  private async issueSession(u: StaffRow): Promise<Session> {
-    const fresh = this.tokens.newRefresh();
-    await this.db.forTenant(u.tenantId, (tx) => this.storeRefresh(tx, u, randomUUID(), fresh.hash));
-    return this.sessionFor(u, fresh.token);
+  /** A shared tablet should not stay signed in for two weeks: a PIN session lasts one shift. */
+  private refreshTtlSec(deviceSession: boolean) {
+    return deviceSession ? PIN_SESSION_HOURS * 3600 : REFRESH_TTL_DAYS * 86_400;
   }
 
-  private async sessionFor(u: StaffRow, refreshToken: string): Promise<Session> {
+  private async issueSession(u: StaffRow, deviceId: string | null = null): Promise<Session> {
+    const fresh = this.tokens.newRefresh();
+    await this.db.forTenant(u.tenantId, (tx) => this.storeRefresh(tx, u, randomUUID(), fresh.hash, deviceId));
+    return this.sessionFor(u, fresh.token, deviceId !== null);
+  }
+
+  private async sessionFor(u: StaffRow, refreshToken: string, deviceSession = false): Promise<Session> {
     const mfa = mfaPolicy(u);
     return {
       status: 'OK',
       accessToken: await this.tokens.signAccess(this.claims(u)),
       refreshToken,
+      refreshTtlSec: this.refreshTtlSec(deviceSession),
       user: {
         id: u.id,
         name: u.name,

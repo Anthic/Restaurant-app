@@ -60,6 +60,26 @@
     {
       "key": "recoveryCodes",
       "value": ""
+    },
+    {
+      "key": "deviceId",
+      "value": ""
+    },
+    {
+      "key": "deviceKey",
+      "value": ""
+    },
+    {
+      "key": "enrollCode",
+      "value": ""
+    },
+    {
+      "key": "floorStaffId",
+      "value": ""
+    },
+    {
+      "key": "floorPin",
+      "value": ""
     }
   ],
   "item": [
@@ -82,12 +102,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/health",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "health"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
             },
             "description": "",
             "auth": {
@@ -111,13 +127,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/health/live",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "health",
-                "live"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["health", "live"]
             },
             "description": "",
             "auth": {
@@ -141,13 +152,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/health/ready",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "health",
-                "ready"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["health", "ready"]
             },
             "description": "",
             "auth": {
@@ -171,12 +177,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/menu",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "menu"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["menu"]
             },
             "description": "Anonymous, needs tenant header only.",
             "auth": {
@@ -196,12 +198,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/metrics",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "metrics"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["metrics"]
             }
           }
         }
@@ -226,13 +224,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "description": "Returns OK + accessToken, or MFA_REQUIRED + mfaToken, or MFA_SETUP_REQUIRED + setupToken.",
             "auth": {
@@ -280,14 +273,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/login/2fa",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login",
-                "2fa"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login", "2fa"]
             },
             "description": "",
             "auth": {
@@ -335,13 +322,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/refresh",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "refresh"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "refresh"]
             },
             "description": "",
             "auth": {
@@ -380,13 +362,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "me"]
             },
             "description": "",
             "auth": {
@@ -417,14 +394,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/2fa/setup",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "2fa",
-                "setup"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "2fa", "setup"]
             },
             "description": "Returns secret / otpauth URL for your authenticator app.",
             "auth": {
@@ -467,14 +438,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/2fa/enable",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "2fa",
-                "enable"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "2fa", "enable"]
             },
             "description": "",
             "auth": {
@@ -526,14 +491,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/2fa/disable",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "2fa",
-                "disable"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "2fa", "disable"]
             },
             "description": "",
             "auth": {
@@ -573,13 +532,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/password",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "password"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "password"]
             },
             "description": "204. All sessions end; login again. \"code\" only if 2FA is on.",
             "auth": {
@@ -619,13 +573,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/logout",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "logout"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
             },
             "description": "",
             "auth": {
@@ -654,12 +603,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff"]
             },
             "description": "",
             "auth": {
@@ -690,12 +635,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff"]
             },
             "description": "Roles: MANAGER, KITCHEN, WAITER. Temp password is shown once in the response.",
             "auth": {
@@ -748,12 +689,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff"]
             },
             "description": "",
             "auth": {
@@ -806,13 +743,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff/{{staffId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff",
-                "{{staffId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff", "{{staffId}}"]
             },
             "description": "",
             "auth": {
@@ -852,13 +784,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff/{{staffId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff",
-                "{{staffId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff", "{{staffId}}"]
             },
             "description": "",
             "auth": {
@@ -898,13 +825,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff/{{staffId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff",
-                "{{staffId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff", "{{staffId}}"]
             },
             "description": "",
             "auth": {
@@ -944,14 +866,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff/{{staffId}}/password",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff",
-                "{{staffId}}",
-                "password"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff", "{{staffId}}", "password"]
             },
             "description": "",
             "auth": {
@@ -991,14 +907,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff/{{staffId}}/password",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff",
-                "{{staffId}}",
-                "password"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff", "{{staffId}}", "password"]
             },
             "description": "",
             "auth": {
@@ -1021,6 +931,60 @@
               }
             }
           }
+        },
+        {
+          "name": "Set PIN (KITCHEN/WAITER only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-tenant-slug",
+                "value": "{{tenant}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/staff/{{staffId}}/pin",
+              "host": ["{{baseUrl}}"],
+              "path": ["staff", "{{staffId}}", "pin"]
+            },
+            "description": "6 digits. Leave \"pin\" out ({}) and the server makes one and shows it once. Easy ones (111111, 123456) are refused. After this the person can NOT use password login any more.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pin\": \"482915\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.pin) pm.collectionVariables.set(\"floorPin\", j.pin);",
+                  "pm.collectionVariables.set(\"floorStaffId\", pm.collectionVariables.get(\"staffId\"));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1043,13 +1007,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff/invites",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff",
-                "invites"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff", "invites"]
             },
             "description": "Response has emailSent true/false. With SMTP_HOST empty the link is printed in the API console.",
             "auth": {
@@ -1102,13 +1061,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff/invites",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff",
-                "invites"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff", "invites"]
             },
             "description": "",
             "auth": {
@@ -1139,15 +1093,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff/invites/{{inviteId}}/resend",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff",
-                "invites",
-                "{{inviteId}}",
-                "resend"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff", "invites", "{{inviteId}}", "resend"]
             },
             "description": "",
             "auth": {
@@ -1178,14 +1125,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff/invites/{{inviteId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff",
-                "invites",
-                "{{inviteId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff", "invites", "{{inviteId}}"]
             },
             "description": "",
             "auth": {
@@ -1216,14 +1157,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/invite/accept",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "invite",
-                "accept"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "invite", "accept"]
             },
             "description": "Token is in the email link after #token=. Single use. 201 on success, INVITE_INVALID otherwise.",
             "auth": {
@@ -1261,12 +1196,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/audit-logs?limit=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "audit-logs"
-              ],
+              "host": ["{{baseUrl}}"],
+              "path": ["audit-logs"],
               "query": [
                 {
                   "key": "limit",
@@ -1303,12 +1234,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/audit-logs?limit=20&before=100",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "audit-logs"
-              ],
+              "host": ["{{baseUrl}}"],
+              "path": ["audit-logs"],
               "query": [
                 {
                   "key": "limit",
@@ -1321,6 +1248,263 @@
               ]
             },
             "description": "before = seq of the last row from previous page.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Devices + PIN login (floor staff)",
+      "description": "Order: (owner) Create device -> (tablet) Enroll -> (tablet) Staff list -> (tablet) PIN login. Set staffId + a PIN first (Staff folder: create a WAITER, then Set PIN).",
+      "item": [
+        {
+          "name": "List devices (OWNER)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-tenant-slug",
+                "value": "{{tenant}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/devices",
+              "host": ["{{baseUrl}}"],
+              "path": ["devices"]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create device + setup code (OWNER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-tenant-slug",
+                "value": "{{tenant}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/devices",
+              "host": ["{{baseUrl}}"],
+              "path": ["devices"]
+            },
+            "description": "Response has enrollCode (shown once, valid 15 min).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Kitchen tablet\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.enrollCode) pm.collectionVariables.set(\"enrollCode\", j.enrollCode);",
+                  "if (j.device) pm.collectionVariables.set(\"pendingDeviceId\", j.device.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Enroll tablet (public, setup code)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-tenant-slug",
+                "value": "{{tenant}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/device/enroll",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "device", "enroll"]
+            },
+            "description": "The tablet does this once and keeps deviceId + deviceKey. The key is shown only here.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{enrollCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.deviceKey) { pm.collectionVariables.set(\"deviceId\", j.deviceId); pm.collectionVariables.set(\"deviceKey\", j.deviceKey); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tablet: who can sign in? (device headers)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-tenant-slug",
+                "value": "{{tenant}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-device-id",
+                "value": "{{deviceId}}"
+              },
+              {
+                "key": "x-device-key",
+                "value": "{{deviceKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/device/staff",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "device", "staff"]
+            },
+            "description": "Active KITCHEN/WAITER who have a PIN. Copy an id into floorStaffId.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "PIN login (device headers)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-tenant-slug",
+                "value": "{{tenant}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-device-id",
+                "value": "{{deviceId}}"
+              },
+              {
+                "key": "x-device-key",
+                "value": "{{deviceKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/pin/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "pin", "login"]
+            },
+            "description": "Same response as password login. The session lasts 12 hours.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staffId\": \"{{floorStaffId}}\",\n  \"pin\": \"{{floorPin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.status === \"OK\") pm.collectionVariables.set(\"accessToken\", j.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke device (OWNER)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-tenant-slug",
+                "value": "{{tenant}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/devices/{{deviceId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["devices", "{{deviceId}}"]
+            },
+            "description": "Lost tablet: it can not sign anyone in, and every session that started on it ends.",
             "auth": {
               "type": "bearer",
               "bearer": [

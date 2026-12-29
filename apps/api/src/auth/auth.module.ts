@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { DevicesModule } from '../devices/devices.module';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
@@ -8,6 +9,7 @@ import { TokenService } from './token.service';
 import { TotpService } from './totp.service';
 
 @Module({
+  imports: [DevicesModule],
   controllers: [AuthController],
   exports: [PasswordService],
   providers: [

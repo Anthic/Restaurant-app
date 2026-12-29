@@ -12,6 +12,7 @@ import { MetricsModule } from './metrics/metrics.module';
 import { TenancyModule } from './tenancy/tenancy.module';
 import { StaffModule } from './staff/staff.module';
 import { ThrottleModule } from './throttle/throttle.module';
+import { DevicesModule } from './devices/devices.module';
 @Module({
   imports: [
     ConfigModule,
@@ -25,6 +26,7 @@ import { ThrottleModule } from './throttle/throttle.module';
     StaffModule,
     MailModule,
     InvitesModule,
+    DevicesModule,
   ],
   controllers: [HealthController, MenuController],
 })

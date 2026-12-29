@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
+import { PIN_REGEX } from './pin.policy';
 
 const code = z.string().trim().min(6).max(20); // 6-digit TOTP or a recovery code
 
@@ -21,6 +22,10 @@ export const changePasswordDto = z
     path: ['newPassword'],
     message: 'Must be different from the current password',
   });
+export const pinLoginDto = z.object({
+  staffId: z.string().uuid(),
+  pin: z.string().regex(PIN_REGEX),
+});
 export const disableDto = z.object({ password: z.string().min(1).max(256), code });
 
 /** Validate at the boundary. Unknown fields (role, tenantId...) are dropped, never trusted. */

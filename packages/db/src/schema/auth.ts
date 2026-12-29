@@ -3,6 +3,7 @@ import { createdAt, id } from './columns';
 
 import { tenants } from './platform';
 import { staff } from './restaurant';
+import { devices } from './devices';
 
 const tenantCol = () =>
   uuid('tenant_id')
@@ -20,6 +21,8 @@ export const refreshTokens = pgTable(
     tenantId: tenantCol(),
     staffId: staffCol(),
     familyId: uuid('family_id').notNull(), // every token from one login shares this
+    // Set for PIN sessions: revoking the device ends every session that started on it.
+    deviceId: uuid('device_id').references(() => devices.id, { onDelete: 'set null' }),
     tokenHash: text('token_hash').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     usedAt: timestamp('used_at', { withTimezone: true }), // set when rotated

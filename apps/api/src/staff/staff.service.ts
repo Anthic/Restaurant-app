@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, isNull, refreshTokens, staff, type Tx } from '@ros/db';
+import { and, eq, isNull, refreshTokens, sql, staff, type Tx } from '@ros/db';
 import type { z } from 'zod';
 import { AuditService, type RequestInfo } from '../audit/audit.service';
 import { PasswordService } from '../auth/password.service';
+import { generatePin, isWeakPin, roleUsesPin } from '../auth/pin.policy';
 import { DbService } from '../db/db.service';
 import type { TenantContext } from '../tenancy/tenancy';
 import { StaffErrors } from './staff.errors';
-import type { createStaffDto, resetPasswordDto, updateStaffDto } from './staff.dto';
+import type { createStaffDto, resetPasswordDto, setPinDto, updateStaffDto } from './staff.dto';
 import { generatePassword } from './temp-password';
 
 /** The only columns that ever leave the API. No password_hash, pin_hash, totp secret. */
@@ -18,6 +19,7 @@ const view = {
   isActive: staff.isActive,
   totpEnabled: staff.totpEnabled,
   lockedUntil: staff.lockedUntil,
+  hasPin: sql<boolean>`${staff.pinHash} is not null`,
   createdAt: staff.createdAt,
 };
 
@@ -142,6 +144,34 @@ export class StaffService {
       });
     });
     return generated ? { temporaryPassword: password } : {};
+  }
+
+  /** Owner sets/resets a floor member's PIN. Leave it out and the server picks one, shown once. */
+  async setPin(
+    t: TenantContext,
+    actorId: string,
+    req: RequestInfo,
+    id: string,
+    dto: z.infer<typeof setPinDto>,
+  ) {
+    const generated = dto.pin === undefined;
+    const pin = dto.pin ?? generatePin();
+    if (isWeakPin(pin)) throw StaffErrors.pinTooWeak();
+    const pinHash = await this.passwords.hash(pin);
+
+    await this.db.forTenant(t.tenantId, async (tx) => {
+      const cur = await this.lockTarget(tx, id);
+      if (!roleUsesPin(cur.role)) throw StaffErrors.pinNotForRole();
+      await tx.update(staff).set({ pinHash, failedLoginCount: 0, lockedUntil: null }).where(eq(staff.id, id));
+      await this.revokeSessions(tx, id); // a changed PIN signs the person out everywhere
+      await this.audit.record(tx, t.tenantId, actorId, req, {
+        action: 'staff.pin_set',
+        targetType: 'staff',
+        targetId: id,
+        metadata: { generated },
+      });
+    });
+    return generated ? { pin } : {};
   }
 
   // ---------- internals ----------

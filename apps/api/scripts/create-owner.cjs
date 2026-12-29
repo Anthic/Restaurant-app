@@ -22,12 +22,23 @@ async function main() {
   try {
     const [t] = await db.select().from(tenants).where(eq(tenants.slug, slug));
     if (!t) throw new Error(`Restaurant "${slug}" not found. Run: pnpm db:seed`);
-    const passwordHash = await argon2.hash(password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
+    const passwordHash = await argon2.hash(password, {
+      type: argon2.argon2id,
+      memoryCost: 19456,
+      timeCost: 2,
+      parallelism: 1,
+    });
 
-    const [existing] = await db.select().from(staff).where(and(eq(staff.tenantId, t.id), eq(staff.email, email)));
+    const [existing] = await db
+      .select()
+      .from(staff)
+      .where(and(eq(staff.tenantId, t.id), eq(staff.email, email)));
     if (existing) {
       if (existing.role !== 'OWNER') throw new Error('That email is already a non-owner staff member here');
-      await db.update(staff).set({ passwordHash, isActive: true, failedLoginCount: 0, lockedUntil: null }).where(eq(staff.id, existing.id));
+      await db
+        .update(staff)
+        .set({ passwordHash, isActive: true, failedLoginCount: 0, lockedUntil: null })
+        .where(eq(staff.id, existing.id));
       console.log(`Owner password reset for ${email} @ ${slug}`);
     } else {
       await db.insert(staff).values({ tenantId: t.id, email, name, role: 'OWNER', passwordHash });
@@ -37,4 +48,7 @@ async function main() {
     await pool.end();
   }
 }
-main().catch((e) => { console.error(e.message); process.exit(1); });
+main().catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});
